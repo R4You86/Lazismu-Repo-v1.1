@@ -1,0 +1,83 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Tabel untuk pengguna biasa
+model User {
+  id               String     @id @default(uuid())
+  fullName         String
+  email            String     @unique
+  phone            String
+  password         String
+  role             String     @default("USER") 
+  verificationCode String?
+  isVerified       Boolean    @default(false)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+
+  // Relasi: Satu User bisa unggah banyak dokumen
+  documents        Document[] 
+}
+
+// Tabel untuk Karyawan (Admin & Reviewer)
+model Employee {
+  id        String   @id @default(uuid())
+  fullName  String   // Nama lengkap dengan gelar
+  phone     String
+  email     String   @unique
+  role      String   // Pilihannya: 'ADMIN' atau 'REVIEWER'
+  photoUrl  String?  // Link foto maksimal 300kb
+  password  String   // Untuk admin/karyawan login
+  createdAt DateTime @default(now())
+}
+
+// Tabel untuk Bank Data (Dokumen)
+model Document {
+  id            String   @id @default(uuid())
+  codeId        String   @unique @default(uuid()) // Kode unik dokumen
+
+  // --- METADATA DASAR ---
+  category      String   // "Skripsi" atau "Artikel Ilmiah"
+  title         String   
+  authors       String[] // Pakai Array untuk nampung banyak penulis
+  keywords      String[] // Pakai Array untuk nampung "zakat", "ekonomi-syariah"
+  
+  // --- DETAIL INSTANSI & AKREDITASI ---
+  campusName    String?  // Cuma diisi kalau kategori = Skripsi
+  journalName   String?  // Cuma diisi kalau kategori = Artikel Ilmiah
+  accreditation String   @default("Non-Sinta") // Sinta 1-6 atau Non-Sinta
+  publisher     String?  // Opsional (Bisa diisi Lazismu atau kosong)
+  
+  // --- KONTEN DOKUMEN ---
+  approvalDate  DateTime // Tanggal pengesahan (Date Picker)
+  abstract      String   @db.Text // @db.Text biar bisa nampung teks super panjang
+  proofLink     String   // Link DOI atau URL bukti
+
+  // --- FILE & STATUS ---
+  fileUrl       String?  // Link Google Drive (Bisa opsional dulu saat awal submit)
+  status        String   @default("PENDING") // PENDING (Review), APPROVED (Tayang), REJECTED
+
+  // --- RELASI PENGAJU (UPLOADER) ---
+  uploaderId    String
+  uploader      User     @relation(fields: [uploaderId], references: [id])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// Tabel untuk Setting Google Drive
+model Setting {
+  id           String @id @default(uuid())
+  emailStorage String
+  folderName   String
+  folderLink   String
+}
