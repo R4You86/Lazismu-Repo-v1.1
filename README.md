@@ -201,4 +201,4 @@ Untuk menjaga transparansi pengembangan, berikut adalah status optimasi yang ada
 - Integrasi Redis untuk caching metadata dokumen populer.
 
 ---
-*Proyek ini dikembangkan untuk kebutuhan Repository internal Lazismu.*
+*Proyek ini dikembangkan untuk kebutuhan Repository internal Lazismu.*"# Lazismu-Repo-v1.1" 
