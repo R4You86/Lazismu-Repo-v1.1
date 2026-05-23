@@ -28,13 +28,13 @@ model User {
   documents        Document[] 
 }
 
-// Tabel untuk Karyawan (Admin & Reviewer)
+// Tabel untuk Karyawan (Admin & Validators)
 model Employee {
   id        String   @id @default(uuid())
   fullName  String   // Nama lengkap dengan gelar
   phone     String
   email     String   @unique
-  role      String   // Pilihannya: 'ADMIN' atau 'REVIEWER'
+  role      String   // Pilihannya: 'ADMIN' atau 'VALIDATOR'
   photoUrl  String?  // Link foto maksimal 300kb
   password  String   // Untuk admin/karyawan login
   createdAt DateTime @default(now())
@@ -42,42 +42,70 @@ model Employee {
 
 // Tabel untuk Bank Data (Dokumen)
 model Document {
-  id            String   @id @default(uuid())
-  codeId        String   @unique @default(uuid()) // Kode unik dokumen
+  id                 String   @id @default(uuid())
+  codeId             String   @unique @default(uuid()) // Kode unik dokumen
 
   // --- METADATA DASAR ---
-  category      String   // "Skripsi" atau "Artikel Ilmiah"
-  title         String   
-  authors       String[] // Pakai Array untuk nampung banyak penulis
-  keywords      String[] // Pakai Array untuk nampung "zakat", "ekonomi-syariah"
+  category           String   // "Laporan Penelitian", "Artikel Ilmiah", atau "Laporan Magang"
+  subCategory        String   // "Skripsi", "Tesis", "Magang Kampus", "Prosiding / Seminar", dll.
+  title              String   @db.Text
+  authors            String[] // Pakai Array untuk nampung banyak penulis/peneliti
+  keywords           String[] // Pakai Array untuk nampung "zakat", "ekonomi"
   
-  // --- DETAIL INSTANSI & AKREDITASI ---
-  campusName    String?  // Cuma diisi kalau kategori = Skripsi
-  journalName   String?  // Cuma diisi kalau kategori = Artikel Ilmiah
-  accreditation String   @default("Non-Sinta") // Sinta 1-6 atau Non-Sinta
-  publisher     String?  // Opsional (Bisa diisi Lazismu atau kosong)
+  // --- DATA AKADEMIK & INSTANSI (Zona 2) ---
+  jenjang            String?  // S1, S2, D3, dll
+  programStudi       String?  // Tampilan "Teknik Informatika"
+  prodiSlug          String?  // Format filter "teknik-informatika" (OPTIMISASI FILTER)
+  identitasPenulis   String?  // Nampung NIM / NIK / NISN
+  dosenPembimbing    String?  // Dosen Pembimbing / Mentor Instansi
+  pembimbingLapangan String?  // Khusus untuk laporan magang
+  tempatPenelitian   String?  // Tempat Magang / Penelitian (Seringnya "Lazismu Banyumas")
   
-  // --- KONTEN DOKUMEN ---
-  approvalDate  DateTime // Tanggal pengesahan (Date Picker)
-  abstract      String   @db.Text // @db.Text biar bisa nampung teks super panjang
-  proofLink     String   // Link DOI atau URL bukti
+  // --- PUBLIKASI & KORESPONDENSI (Zona 3) ---
+  namaAfiliator      String?
+  afiliasi           String?
+  emailKorespondensi String?
+  journalName        String?  // Nama Jurnal / Nama Seminar Prosiding
+  accreditation      String   @default("Non-Sinta")
+  publisher          String?  // Penerbit / Universitas 
+  
+  // --- KONTEN ABSTRAK & TANGGAL ---
+  publishDate        DateTime? // Tanggal Terbit (Untuk Artikel) / Tanggal Selesai (Untuk Magang)
+  approvalDate       DateTime? // Tanggal Pengesahan (Untuk Skripsi / Magang)
+  abstract           String    @db.Text // Abstrak Publik
+  proofLink          String?   // Tautan DOI / URL Jurnal
+  directLinkFullText String?   // Direct Link Repo Kampus (Untuk Artikel Ilmiah)
+
+  // --- DATA INTERNAL LAZISMU (KONFIDENSIAL / RAHASIA) ---
+  latarBelakang      String?   @db.Text
+  rumusanMasalah     String?   @db.Text
+  teori              String?   @db.Text
+  metode             String?   @db.Text
+  solusi             String?   @db.Text
+  rangkumanHasil     String?   @db.Text
 
   // --- FILE & STATUS ---
-  fileUrl       String?  // Link Google Drive (Bisa opsional dulu saat awal submit)
-  status        String   @default("PENDING") // PENDING (Review), APPROVED (Tayang), REJECTED
+  // Kita pakai tipe Json biar bisa nampung struktur file yang dinamis 
+  // (misal: { cover: '...', bab1: '...', publikasi: [...] })
+  fileData           Json?     
+  rejectReason       String?   @db.Text
+  status             String    @default("PENDING") // PENDING (Review), APPROVED (Tayang), REJECTED
 
   // --- RELASI PENGAJU (UPLOADER) ---
-  uploaderId    String
-  uploader      User     @relation(fields: [uploaderId], references: [id])
+  uploaderId         String
+  uploader           User      @relation(fields: [uploaderId], references: [id])
 
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 }
 
 // Tabel untuk Setting Google Drive
 model Setting {
-  id           String @id @default(uuid())
+  id           String  @id @default(uuid())
   emailStorage String
   folderName   String
   folderLink   String
+  folderId     String? // Opsional: ID folder Drive-nya biar API gampang nembaknya
+  isActive     Boolean @default(true) // Penanda mana folder yang dipakai SEKARANG
+  createdAt    DateTime @default(now())
 }

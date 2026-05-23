@@ -1,4 +1,5 @@
 // src/app/api/auth/login/route.js
+// ⚠️  HANYA untuk USER biasa. Admin & Validator punya endpoint sendiri.
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
@@ -6,56 +7,57 @@ import jwt from 'jsonwebtoken';
 
 export async function POST(req) {
   try {
-    const body = await req.json();
-    const { email, password } = body;
+    const { email, password } = await req.json();
 
-    // 1. Cari user di database berdasarkan email
-    const user = await prisma.user.findUnique({
-      where: { email: email }
-    });
+    // 1. Cari HANYA di tabel User — tidak pernah menyentuh tabel Employee
+    const user = await prisma.user.findUnique({ where: { email } });
 
-    // 2. Kalau user gak ketemu
+    // Pesan error dibuat identik agar tidak bocorkan info (email ada/tidak)
     if (!user) {
-      return NextResponse.json({ message: 'Email tidak ditemukan!' }, { status: 404 });
+      return NextResponse.json({ message: 'Email atau password salah.' }, { status: 401 });
     }
 
-    // 3. Cek apakah password yang diinput cocok dengan di database
-    const isPasswordValid = await bcrypt.compare(password, user.password);
-    
-    if (!isPasswordValid) {
-      return NextResponse.json({ message: 'Password salah!' }, { status: 401 });
+    // 2. Paksa role: meskipun data ada, harus USER
+    if (user.role !== 'USER') {
+      return NextResponse.json({ message: 'Email atau password salah.' }, { status: 401 });
     }
 
-    // (Opsional) Cek apakah akun sudah diverifikasi OTP atau belum
+    // 3. Cek verifikasi email
     if (!user.isVerified) {
-      return NextResponse.json({ message: 'Akun belum diverifikasi!' }, { status: 403 });
+      return NextResponse.json({ message: 'Akun belum diverifikasi. Cek email kamu.' }, { status: 403 });
     }
 
-    // 4. Bikin token akses (JWT) biar user tetap login saat pindah halaman
+    // 4. Cek password
+    const isValid = await bcrypt.compare(password, user.password);
+    if (!isValid) {
+      return NextResponse.json({ message: 'Email atau password salah.' }, { status: 401 });
+    }
+
+    // 5. Buat token dengan claim loginType — mencegah token user dipakai di route admin
     const token = jwt.sign(
-      { id: user.id, role: user.role, email: user.email },
+      { id: user.id, role: user.role, email: user.email, loginType: 'USER' },
       process.env.JWT_SECRET,
-      { expiresIn: '1d' } // Token berlaku 1 hari
+      { expiresIn: '1d' }
     );
 
-    // 5. Masukkan token ke dalam Cookies (Biar dibaca sama middleware)
-    const response = NextResponse.json({ 
+    const response = NextResponse.json({
       message: 'Login berhasil!',
-      role: user.role 
+      user: { fullName: user.fullName, role: user.role }
     }, { status: 200 });
 
     response.cookies.set({
       name: 'token',
       value: token,
       httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
       path: '/',
-      maxAge: 60 * 60 * 24, // 1 hari dalam detik
+      maxAge: 60 * 60 * 24,
     });
 
     return response;
-
   } catch (error) {
-    console.error("Error Login:", error);
-    return NextResponse.json({ message: 'Terjadi kesalahan pada server' }, { status: 500 });
+    console.error('[Login User Error]', error);
+    return NextResponse.json({ message: 'Terjadi kesalahan pada server.' }, { status: 500 });
   }
 }

@@ -24,6 +24,13 @@ export default function KelolaKaryawan() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+
+    // --- SATPAM FRONTEND: Cek panjang nomor HP ---
+    if (form.phone.length < 9) {
+      Swal.fire('Nomor Tidak Valid', 'Coba Lagi!', 'warning');
+      return; // Berhenti di sini, jangan lanjut tembak ke API
+    }
+
     setIsLoading(true);
     
     const method = form.id ? 'PUT' : 'POST';
@@ -94,7 +101,7 @@ export default function KelolaKaryawan() {
     <div className="space-y-8 pb-10">
       <div>
         <h2 className="text-3xl font-extrabold text-gray-800 tracking-tight">Kelola Akses Internal</h2>
-        <p className="text-gray-500 mt-1 font-medium">Tambah dan manajemen akun Administrator atau Reviewer Lazismu.</p>
+        <p className="text-gray-500 mt-1 font-medium">Tambah dan manajemen akun Administrator atau Validator Lazismu.</p>
       </div>
 
       {/* FORM INPUT KEREN (DI ATAS TABEL) */}
@@ -179,7 +186,7 @@ export default function KelolaKaryawan() {
                 onChange={(e) => setForm({...form, role: e.target.value})}
               >
                 <option value="ADMIN">ADMINISTRATOR</option>
-                <option value="REVIEWER">REVIEWER</option>
+                <option value="VALIDATOR">VALIDATOR</option>
               </select>
             </div>
 
@@ -208,7 +215,7 @@ export default function KelolaKaryawan() {
       <div className="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-xl flex items-center gap-4 text-sm text-yellow-800 shadow-sm">
         <ShieldAlert size={24} className="text-yellow-600 shrink-0" />
         <p className="font-medium">
-          <b>Penting:</b> Pastikan email dan nomor WhatsApp benar. Akun <b>ADMIN</b> memiliki kendali penuh, sedangkan <b>REVIEWER</b> fokus pada validasi dokumen.
+          <b>Penting:</b> Pastikan email dan nomor WhatsApp benar. Akun <b>ADMIN</b> memiliki kendali penuh, sedangkan <b>Validator</b> fokus pada validasi dokumen.
         </p>
       </div>
 

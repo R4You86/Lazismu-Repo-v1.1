@@ -107,7 +107,7 @@ export default function AdminLayout({ children }) {
             <Archive size={20}/> Backup Data
           </Link>
           <Link href="/admin/setting" className="flex items-center gap-3 p-3 rounded-lg hover:bg-green-700 transition font-medium">
-            <Settings size={20}/> Setting
+            <Settings size={20}/> Pengaturan
           </Link>
         </nav>
 

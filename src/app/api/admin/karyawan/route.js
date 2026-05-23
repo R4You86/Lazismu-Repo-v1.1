@@ -1,3 +1,4 @@
+// src/app/api/admin/karyawan/route.js
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import bcrypt from 'bcryptjs';
@@ -19,6 +20,11 @@ export async function GET() {
 export async function POST(req) {
   try {
     const { fullName, email, phone, password, role } = await req.json();
+
+    // --- SATPAM 1: Cek panjang nomor HP ---
+    if (phone.length < 9) {
+      return NextResponse.json({ message: 'Gagal: Nomor HP minimal 9 angka!' }, { status: 400 });
+    }
 
     // 1. Cek duplikasi (Nama, Email, atau Phone)
     const existingKaryawan = await prisma.employee.findFirst({
@@ -66,6 +72,11 @@ export async function POST(req) {
 export async function PUT(req) {
   try {
     const { id, fullName, email, phone, password, role } = await req.json();
+
+    // --- SATPAM 1: Cek panjang nomor HP ---
+    if (phone.length < 9) {
+      return NextResponse.json({ message: 'Gagal: Nomor HP minimal 9 angka!' }, { status: 400 });
+    }
 
     // 1. Ambil data lama untuk perbandingan
     const currentData = await prisma.employee.findUnique({
